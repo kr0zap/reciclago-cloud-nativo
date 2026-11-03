@@ -121,6 +121,21 @@ services:
     networks:
       - reciclago-net
 
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: reciclago-kafka-ui
+    restart: unless-stopped
+    depends_on:
+      - kafka
+    ports:
+      - "8085:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: reciclago-cluster
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+      KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper:2181
+    networks:
+      - reciclago-net
+
   ms-catalog:
     build:
       context: ./ms-reciclago-catalog
