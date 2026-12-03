@@ -305,10 +305,10 @@ jobs:
               sudo docker rm -f $ZOMBIES_ALL 2>/dev/null || true
             fi
             $DC -f "$DC_FILE" down --remove-orphans 2>/dev/null || true
-            sudo docker ps -aq | xargs -r sudo docker rm -f || true
+            for c in $(sudo docker ps -aq); do sudo docker rm -f "$c" 2>/dev/null || true; done
 
             echo "Iniciando infraestructura y microservicios..."
-            $DC -f "$DC_FILE" up -d
+            $DC -f "$DC_FILE" up -d --force-recreate
 
             echo "Limpiando imágenes antiguas en desuso..."
             sudo docker image prune -f || true
