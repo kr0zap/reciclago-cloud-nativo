@@ -133,26 +133,18 @@ jobs:
         if: steps.check-ec2.outputs.ec2_ready == 'true'
         uses: actions/checkout@v4
 
-      - name: 📂 Preparar carpeta destino en EC2
+      - name: 📁 Descargar configuración actualizada en EC2
         if: steps.check-ec2.outputs.ec2_ready == 'true'
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER || 'ubuntu' }}
           key: ${{ secrets.EC2_SSH_KEY }}
-          script: mkdir -p /home/ubuntu/reciclago
-
-      - name: 📁 Transferir docker-compose.prod.yml a la instancia EC2
-        if: steps.check-ec2.outputs.ec2_ready == 'true'
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER || 'ubuntu' }}
-          key: ${{ secrets.EC2_SSH_KEY }}
-          source: 'docker-compose.prod.yml,rabbitmq.conf,definitions.json'
-          target: '/home/ubuntu/reciclago/'
-          overwrite: true
-          debug: true
+          script: |
+            mkdir -p /home/ubuntu/reciclago
+            curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/docker-compose.prod.yml" -o /home/ubuntu/reciclago/docker-compose.prod.yml
+            curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/rabbitmq.conf" -o /home/ubuntu/reciclago/rabbitmq.conf
+            curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/definitions.json" -o /home/ubuntu/reciclago/definitions.json
 
       - name: 🚀 Ejecutar Despliegue en EC2 vía SSH
         if: steps.check-ec2.outputs.ec2_ready == 'true'
