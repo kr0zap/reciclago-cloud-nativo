@@ -217,6 +217,11 @@ jobs:
             mkdir -p ~/reciclago
             cd ~/reciclago
 
+            # ── Liberar disco y expandir partición si aplica ──────────────────
+            sudo docker system prune -af || true
+            sudo growpart /dev/nvme0n1 1 2>/dev/null || true
+            sudo resize2fs /dev/nvme0n1p1 2>/dev/null || true
+
             # ── Reparar DNS en EC2 si está roto ───────────────────────────────
             if ! nslookup amazonaws.com >/dev/null 2>&1; then
               echo "🔧 Reparando DNS en EC2 (8.8.8.8)..."
