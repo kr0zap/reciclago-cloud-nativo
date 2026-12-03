@@ -305,7 +305,7 @@ jobs:
               sudo docker rm -f $ZOMBIES_ALL 2>/dev/null || true
             fi
             $DC -f "$DC_FILE" down --remove-orphans 2>/dev/null || true
-            sudo docker rm -f $(sudo docker ps -aq) 2>/dev/null || true
+            sudo docker ps -aq | xargs -r sudo docker rm -f || true
 
             echo "Iniciando infraestructura y microservicios..."
             $DC -f "$DC_FILE" up -d
