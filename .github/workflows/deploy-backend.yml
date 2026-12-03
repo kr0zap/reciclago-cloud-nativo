@@ -133,6 +133,15 @@ jobs:
         if: steps.check-ec2.outputs.ec2_ready == 'true'
         uses: actions/checkout@v4
 
+      - name: 📂 Preparar carpeta destino en EC2
+        if: steps.check-ec2.outputs.ec2_ready == 'true'
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER || 'ubuntu' }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: mkdir -p /home/ubuntu/reciclago
+
       - name: 📁 Transferir docker-compose.prod.yml a la instancia EC2
         if: steps.check-ec2.outputs.ec2_ready == 'true'
         uses: appleboy/scp-action@v0.1.7
@@ -143,6 +152,7 @@ jobs:
           source: 'docker-compose.prod.yml,rabbitmq.conf,definitions.json'
           target: '/home/ubuntu/reciclago/'
           overwrite: true
+          debug: true
 
       - name: 🚀 Ejecutar Despliegue en EC2 vía SSH
         if: steps.check-ec2.outputs.ec2_ready == 'true'
