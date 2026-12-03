@@ -309,7 +309,7 @@ jobs:
             sudo docker rm -f rabbitmq-1 rabbitmq-2 reciclago-postgres reciclago-zookeeper-1 reciclago-zookeeper-2 reciclago-zookeeper-3 reciclago-kafka-1 reciclago-kafka-2 reciclago-kafka-3 reciclago-kafka-ui reciclago-ms-catalog reciclago-ms-pickups reciclago-ms-routes reciclago-ms-bff 2>/dev/null || true
 
             echo "Iniciando infraestructura y microservicios..."
-            $DC -f "$DC_FILE" up -d --force-recreate
+            $DC -f "$DC_FILE" up -d
 
             echo "Limpiando imágenes antiguas en desuso..."
             sudo docker image prune -f || true
