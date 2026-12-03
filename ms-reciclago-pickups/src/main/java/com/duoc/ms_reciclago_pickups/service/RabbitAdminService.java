@@ -37,4 +37,47 @@ public class RabbitAdminService {
         rabbitAdmin.purgeQueue(queueName);
         log.info("✓ Cola purgada: {}", queueName);
     }
+
+    public void createExchange(String exchangeName, String type) {
+        Exchange exchange;
+        if ("topic".equalsIgnoreCase(type)) {
+            exchange = ExchangeBuilder.topicExchange(exchangeName).durable(true).build();
+        } else if ("fanout".equalsIgnoreCase(type)) {
+            exchange = ExchangeBuilder.fanoutExchange(exchangeName).durable(true).build();
+        } else {
+            exchange = ExchangeBuilder.directExchange(exchangeName).durable(true).build();
+        }
+        rabbitAdmin.declareExchange(exchange);
+        log.info("✓ Exchange creado dinámicamente con RabbitAdmin: {} (tipo: {})", exchangeName, exchange.getType());
+    }
+
+    public boolean deleteExchange(String exchangeName) {
+        boolean deleted = rabbitAdmin.deleteExchange(exchangeName);
+        log.info("✓ Exchange eliminado {}: {}", exchangeName, deleted);
+        return deleted;
+    }
+
+    public void createBinding(String queueName, String exchangeName, String routingKey) {
+        Binding binding = new Binding(
+                queueName,
+                Binding.DestinationType.QUEUE,
+                exchangeName,
+                routingKey != null ? routingKey : "",
+                null
+        );
+        rabbitAdmin.declareBinding(binding);
+        log.info("✓ Binding creado: Queue [{}] -> Exchange [{}] con RoutingKey [{}]", queueName, exchangeName, routingKey);
+    }
+
+    public void deleteBinding(String queueName, String exchangeName, String routingKey) {
+        Binding binding = new Binding(
+                queueName,
+                Binding.DestinationType.QUEUE,
+                exchangeName,
+                routingKey != null ? routingKey : "",
+                null
+        );
+        rabbitAdmin.removeBinding(binding);
+        log.info("✓ Binding eliminado: Queue [{}] -> Exchange [{}] con RoutingKey [{}]", queueName, exchangeName, routingKey);
+    }
 }
