@@ -305,7 +305,8 @@ jobs:
               sudo docker rm -f $ZOMBIES_ALL 2>/dev/null || true
             fi
             $DC -f "$DC_FILE" down --remove-orphans 2>/dev/null || true
-            for c in $(sudo docker ps -aq); do sudo docker rm -f "$c" 2>/dev/null || true; done
+            sudo systemctl restart docker || true
+            sudo docker rm -f rabbitmq-1 rabbitmq-2 reciclago-postgres reciclago-zookeeper-1 reciclago-zookeeper-2 reciclago-zookeeper-3 reciclago-kafka-1 reciclago-kafka-2 reciclago-kafka-3 reciclago-kafka-ui reciclago-ms-catalog reciclago-ms-pickups reciclago-ms-routes reciclago-ms-bff 2>/dev/null || true
 
             echo "Iniciando infraestructura y microservicios..."
             $DC -f "$DC_FILE" up -d --force-recreate
