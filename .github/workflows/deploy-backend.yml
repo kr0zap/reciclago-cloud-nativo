@@ -217,6 +217,12 @@ jobs:
             mkdir -p ~/reciclago
             cd ~/reciclago
 
+            # ── Reparar DNS en EC2 si está roto ───────────────────────────────
+            if ! nslookup amazonaws.com >/dev/null 2>&1; then
+              echo "🔧 Reparando DNS en EC2 (8.8.8.8)..."
+              echo -e "nameserver 8.8.8.8\nnameserver 1.1.1.1" | sudo tee /etc/resolv.conf >/dev/null
+            fi
+
             # ── Autenticar Docker con Amazon ECR ──────────────────────────────
             export AWS_ACCESS_KEY_ID="$AWS_ACCESS_KEY_ID"
             export AWS_SECRET_ACCESS_KEY="$AWS_SECRET_ACCESS_KEY"
