@@ -141,7 +141,8 @@ jobs:
           username: ${{ secrets.EC2_USER || 'ubuntu' }}
           key: ${{ secrets.EC2_SSH_KEY }}
           source: 'docker-compose.prod.yml,rabbitmq.conf,definitions.json'
-          target: '~/reciclago/'
+          target: '/home/ubuntu/reciclago/'
+          overwrite: true
 
       - name: 🚀 Ejecutar Despliegue en EC2 vía SSH
         if: steps.check-ec2.outputs.ec2_ready == 'true'
