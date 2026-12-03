@@ -71,18 +71,22 @@ services:
     networks:
       - reciclago-net
 
-  zookeeper:
+  zookeeper-1:
     image: confluentinc/cp-zookeeper:7.5.0
-    container_name: reciclago-zookeeper
+    container_name: reciclago-zookeeper-1
     restart: unless-stopped
     ports:
       - "127.0.0.1:2181:2181"
     environment:
+      ZOOKEEPER_SERVER_ID: 1
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
+      ZOOKEEPER_INIT_LIMIT: 5
+      ZOOKEEPER_SYNC_LIMIT: 2
+      ZOOKEEPER_SERVERS: zookeeper-1:2888:3888;zookeeper-2:2888:3888;zookeeper-3:2888:3888
     volumes:
-      - zookeeper_data:/var/lib/zookeeper/data
-      - zookeeper_log:/var/lib/zookeeper/log
+      - zookeeper_data_1:/var/lib/zookeeper/data
+      - zookeeper_log_1:/var/lib/zookeeper/log
     healthcheck:
       test: [ "CMD-SHELL", "nc -z localhost 2181 || exit 1" ]
       interval: 10s
@@ -91,29 +95,161 @@ services:
     networks:
       - reciclago-net
 
-  kafka:
+  zookeeper-2:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: reciclago-zookeeper-2
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:2182:2182"
+    environment:
+      ZOOKEEPER_SERVER_ID: 2
+      ZOOKEEPER_CLIENT_PORT: 2182
+      ZOOKEEPER_TICK_TIME: 2000
+      ZOOKEEPER_INIT_LIMIT: 5
+      ZOOKEEPER_SYNC_LIMIT: 2
+      ZOOKEEPER_SERVERS: zookeeper-1:2888:3888;zookeeper-2:2888:3888;zookeeper-3:2888:3888
+    volumes:
+      - zookeeper_data_2:/var/lib/zookeeper/data
+      - zookeeper_log_2:/var/lib/zookeeper/log
+    healthcheck:
+      test: [ "CMD-SHELL", "nc -z localhost 2182 || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - reciclago-net
+
+  zookeeper-3:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: reciclago-zookeeper-3
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:2183:2183"
+    environment:
+      ZOOKEEPER_SERVER_ID: 3
+      ZOOKEEPER_CLIENT_PORT: 2183
+      ZOOKEEPER_TICK_TIME: 2000
+      ZOOKEEPER_INIT_LIMIT: 5
+      ZOOKEEPER_SYNC_LIMIT: 2
+      ZOOKEEPER_SERVERS: zookeeper-1:2888:3888;zookeeper-2:2888:3888;zookeeper-3:2888:3888
+    volumes:
+      - zookeeper_data_3:/var/lib/zookeeper/data
+      - zookeeper_log_3:/var/lib/zookeeper/log
+    healthcheck:
+      test: [ "CMD-SHELL", "nc -z localhost 2183 || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - reciclago-net
+
+  kafka-1:
     image: confluentinc/cp-kafka:7.5.0
-    container_name: reciclago-kafka
+    container_name: reciclago-kafka-1
     restart: unless-stopped
     depends_on:
-      zookeeper:
+      zookeeper-1:
+        condition: service_healthy
+      zookeeper-2:
+        condition: service_healthy
+      zookeeper-3:
         condition: service_healthy
     ports:
       - "127.0.0.1:9092:9092"
       - "127.0.0.1:29092:29092"
     environment:
       KAFKA_BROKER_ID: 1
-      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper-1:2181,zookeeper-2:2182,zookeeper-3:2183
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-1:9092,PLAINTEXT_HOST://localhost:29092
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
-      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
     volumes:
-      - kafka_data:/var/lib/kafka/data
+      - kafka_data_1:/var/lib/kafka/data
     healthcheck:
       test: [ "CMD", "kafka-topics", "--bootstrap-server", "localhost:9092", "--list" ]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks:
+      - reciclago-net
+
+  kafka-2:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: reciclago-kafka-2
+    restart: unless-stopped
+    depends_on:
+      zookeeper-1:
+        condition: service_healthy
+      zookeeper-2:
+        condition: service_healthy
+      zookeeper-3:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:9093:9093"
+      - "127.0.0.1:29093:29093"
+    environment:
+      KAFKA_BROKER_ID: 2
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper-1:2181,zookeeper-2:2182,zookeeper-3:2183
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-2:9093,PLAINTEXT_HOST://localhost:29093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    volumes:
+      - kafka_data_2:/var/lib/kafka/data
+    healthcheck:
+      test: [ "CMD", "kafka-topics", "--bootstrap-server", "localhost:9093", "--list" ]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks:
+      - reciclago-net
+
+  kafka-3:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: reciclago-kafka-3
+    restart: unless-stopped
+    depends_on:
+      zookeeper-1:
+        condition: service_healthy
+      zookeeper-2:
+        condition: service_healthy
+      zookeeper-3:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:9094:9094"
+      - "127.0.0.1:29094:29094"
+    environment:
+      KAFKA_BROKER_ID: 3
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper-1:2181,zookeeper-2:2182,zookeeper-3:2183
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-3:9094,PLAINTEXT_HOST://localhost:29094
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    volumes:
+      - kafka_data_3:/var/lib/kafka/data
+    healthcheck:
+      test: [ "CMD", "kafka-topics", "--bootstrap-server", "localhost:9094", "--list" ]
       interval: 15s
       timeout: 10s
       retries: 5
@@ -125,18 +261,21 @@ services:
     image: provectuslabs/kafka-ui:latest
     container_name: reciclago-kafka-ui
     restart: unless-stopped
-    depends_on:
-      - kafka
     ports:
       - "8085:8080"
     environment:
       KAFKA_CLUSTERS_0_NAME: reciclago-cluster
-      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
-      KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper:2181
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka-1:9092,kafka-2:9093,kafka-3:9094
+      KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper-1:2181,zookeeper-2:2182,zookeeper-3:2183
+    depends_on:
+      kafka-1:
+        condition: service_healthy
+      kafka-2:
+        condition: service_healthy
+      kafka-3:
+        condition: service_healthy
     networks:
       - reciclago-net
-
-  # ── Microservicios: solo imagen ECR, sin build local ─────────────────────
   ms-catalog:
     image: ${ECR_REGISTRY}/reciclago/ms-catalog:${IMAGE_TAG:-latest}
     container_name: reciclago-ms-catalog
@@ -148,6 +287,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-reciclago_db}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-reciclago}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-reciclagopass}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka-1:9092,kafka-2:9093,kafka-3:9094
     depends_on:
       postgres:
         condition: service_healthy
@@ -169,7 +309,7 @@ services:
       SPRING_RABBITMQ_HOST: rabbitmq-1
       SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER:-guest}
       SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASS:-guest}
-      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka-1:9092,kafka-2:9093,kafka-3:9094
       SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-malvaro991@gmail.com}
       SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-dlsqeexwnjykplfs}
       # URL interna de ms-reciclago-catalog para sincronizacion de estados de camiones (best-effort)
@@ -179,7 +319,11 @@ services:
         condition: service_healthy
       rabbitmq-1:
         condition: service_healthy
-      kafka:
+      kafka-1:
+        condition: service_healthy
+      kafka-2:
+        condition: service_healthy
+      kafka-3:
         condition: service_healthy
       ms-catalog:
         condition: service_started
@@ -198,6 +342,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-reciclago_db}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-reciclago}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-reciclagopass}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka-1:9092,kafka-2:9093,kafka-3:9094
     depends_on:
       postgres:
         condition: service_healthy
@@ -243,9 +388,21 @@ volumes:
     driver: local
   rabbitmq_data_2:
     driver: local
-  zookeeper_data:
+  zookeeper_data_1:
     driver: local
-  zookeeper_log:
+  zookeeper_log_1:
     driver: local
-  kafka_data:
+  zookeeper_data_2:
+    driver: local
+  zookeeper_log_2:
+    driver: local
+  zookeeper_data_3:
+    driver: local
+  zookeeper_log_3:
+    driver: local
+  kafka_data_1:
+    driver: local
+  kafka_data_2:
+    driver: local
+  kafka_data_3:
     driver: local

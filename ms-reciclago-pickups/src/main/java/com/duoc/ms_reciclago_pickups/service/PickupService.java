@@ -431,10 +431,28 @@ public class PickupService {
                     .pesoEstimadoKg(pickup.getPesoEstimadoKg())
                     .pesoRealKg(pickup.getPesoRealKg())
                     .build();
-            kafkaTemplate.send(KafkaConfig.TOPIC_PICKUPS_EVENTS, pickup.getCodigoRetiro(), event);
-            kafkaTemplate.send(KafkaConfig.TOPIC_AUDIT_TIMELINE, pickup.getCodigoRetiro(), event);
-            log.info("Evento de cambio de estado emitido a Kafka para {}: {} -> {}", pickup.getCodigoRetiro(),
-                    estadoAnterior, estadoNuevo);
+            kafkaTemplate.send(KafkaConfig.TOPIC_PICKUPS_EVENTS, pickup.getCodigoRetiro(), event)
+                    .whenComplete((result, ex) -> {
+                        if (ex != null) {
+                            log.error("❌ Error asíncrono al publicar en {}: {}", KafkaConfig.TOPIC_PICKUPS_EVENTS, ex.getMessage());
+                        } else {
+                            log.info("✓ Evento publicado en {} [partición={}, offset={}]",
+                                    KafkaConfig.TOPIC_PICKUPS_EVENTS,
+                                    result.getRecordMetadata().partition(),
+                                    result.getRecordMetadata().offset());
+                        }
+                    });
+            kafkaTemplate.send(KafkaConfig.TOPIC_AUDIT_TIMELINE, pickup.getCodigoRetiro(), event)
+                    .whenComplete((result, ex) -> {
+                        if (ex != null) {
+                            log.error("❌ Error asíncrono al publicar en {}: {}", KafkaConfig.TOPIC_AUDIT_TIMELINE, ex.getMessage());
+                        } else {
+                            log.info("✓ Evento publicado en {} [partición={}, offset={}]",
+                                    KafkaConfig.TOPIC_AUDIT_TIMELINE,
+                                    result.getRecordMetadata().partition(),
+                                    result.getRecordMetadata().offset());
+                        }
+                    });
         } catch (Exception e) {
             log.error("Error al emitir evento Kafka: {}", e.getMessage());
         }
