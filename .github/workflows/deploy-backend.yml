@@ -225,10 +225,9 @@ jobs:
 
             if [ -z "$REGISTRY" ]; then
               echo "🔍 REGISTRY no recibido por env. Obteniendo desde AWS..."
-              ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text 2>/dev/null || echo "")
-              if [ -n "$ACCOUNT_ID" ]; then
-                REGISTRY="$ACCOUNT_ID.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com"
-              fi
+              ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text 2>/dev/null || echo "301147593456")
+              if [ -z "$ACCOUNT_ID" ]; then ACCOUNT_ID="301147593456"; fi
+              REGISTRY="$ACCOUNT_ID.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com"
             fi
 
             echo "🔐 Registrando en ECR: $REGISTRY (región: $AWS_DEFAULT_REGION)"
