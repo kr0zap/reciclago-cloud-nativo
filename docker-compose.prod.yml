@@ -84,6 +84,7 @@ services:
       ZOOKEEPER_INIT_LIMIT: 5
       ZOOKEEPER_SYNC_LIMIT: 2
       ZOOKEEPER_SERVERS: zookeeper-1:2888:3888;zookeeper-2:2888:3888;zookeeper-3:2888:3888
+      KAFKA_HEAP_OPTS: "-Xmx128m -Xms64m"
     volumes:
       - zookeeper_data_1:/var/lib/zookeeper/data
       - zookeeper_log_1:/var/lib/zookeeper/log
@@ -108,6 +109,7 @@ services:
       ZOOKEEPER_INIT_LIMIT: 5
       ZOOKEEPER_SYNC_LIMIT: 2
       ZOOKEEPER_SERVERS: zookeeper-1:2888:3888;zookeeper-2:2888:3888;zookeeper-3:2888:3888
+      KAFKA_HEAP_OPTS: "-Xmx128m -Xms64m"
     volumes:
       - zookeeper_data_2:/var/lib/zookeeper/data
       - zookeeper_log_2:/var/lib/zookeeper/log
@@ -132,6 +134,7 @@ services:
       ZOOKEEPER_INIT_LIMIT: 5
       ZOOKEEPER_SYNC_LIMIT: 2
       ZOOKEEPER_SERVERS: zookeeper-1:2888:3888;zookeeper-2:2888:3888;zookeeper-3:2888:3888
+      KAFKA_HEAP_OPTS: "-Xmx128m -Xms64m"
     volumes:
       - zookeeper_data_3:/var/lib/zookeeper/data
       - zookeeper_log_3:/var/lib/zookeeper/log
@@ -170,6 +173,7 @@ services:
       KAFKA_DEFAULT_REPLICATION_FACTOR: 3
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_HEAP_OPTS: "-Xmx256m -Xms128m"
     volumes:
       - kafka_data_1:/var/lib/kafka/data
     healthcheck:
@@ -208,6 +212,7 @@ services:
       KAFKA_DEFAULT_REPLICATION_FACTOR: 3
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_HEAP_OPTS: "-Xmx256m -Xms128m"
     volumes:
       - kafka_data_2:/var/lib/kafka/data
     healthcheck:
@@ -246,6 +251,7 @@ services:
       KAFKA_DEFAULT_REPLICATION_FACTOR: 3
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_HEAP_OPTS: "-Xmx256m -Xms128m"
     volumes:
       - kafka_data_3:/var/lib/kafka/data
     healthcheck:
@@ -267,6 +273,7 @@ services:
       KAFKA_CLUSTERS_0_NAME: reciclago-cluster
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka-1:9092,kafka-2:9093,kafka-3:9094
       KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper-1:2181,zookeeper-2:2182,zookeeper-3:2183
+      JAVA_OPTS: "-Xmx256m -Xms128m"
     depends_on:
       kafka-1:
         condition: service_healthy

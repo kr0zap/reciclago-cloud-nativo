@@ -217,6 +217,12 @@ jobs:
             mkdir -p ~/reciclago
             cd ~/reciclago
 
+            # ── Crear 4GB de SWAP si no existe (evita OOM en t3.medium) ───────
+            if [ ! -f /swapfile ]; then
+              echo "💾 Creando 4GB de SWAP en EC2..."
+              sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile || true
+            fi
+
             # ── Liberar disco y expandir partición si aplica ──────────────────
             sudo docker system prune -af || true
             sudo growpart /dev/nvme0n1 1 2>/dev/null || true
